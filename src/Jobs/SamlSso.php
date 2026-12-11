@@ -8,7 +8,6 @@ use Illuminate\Support\Str;
 use LightSaml\SamlConstants;
 use LightSaml\Credential\KeyHelper;
 use LightSaml\Model\Protocol\Status;
-use LightSaml\Binding\BindingFactory;
 use LightSaml\Model\Assertion\Issuer;
 use LightSaml\Model\Assertion\NameID;
 use LightSaml\Model\Assertion\Subject;
@@ -21,12 +20,11 @@ use LightSaml\Model\Protocol\AuthnRequest;
 use Illuminate\Foundation\Bus\Dispatchable;
 use LightSaml\Model\Assertion\AuthnContext;
 use LightSaml\Model\XmlDSig\SignatureWriter;
-use LightSaml\Context\Profile\MessageContext;
 use LightSaml\Model\Assertion\AuthnStatement;
 use LightSaml\Model\Assertion\AttributeStatement;
 use LightSaml\Model\Assertion\AudienceRestriction;
 use LightSaml\Model\Assertion\SubjectConfirmation;
-use LightSaml\Model\Context\DeserializationContext;
+use LightSaml\Context\Model\DeserializationContext;
 use CodeGreenCreative\SamlIdp\Contracts\SamlContract;
 use LightSaml\Model\Assertion\SubjectConfirmationData;
 use LightSaml\Model\Assertion\EncryptedAssertionWriter;
@@ -159,15 +157,7 @@ class SamlSso implements SamlContract
      */
     public function send($binding_type)
     {
-        $bindingFactory = new BindingFactory;
-        $postBinding = $bindingFactory->create($binding_type);
-        $messageContext = new MessageContext;
-        $messageContext->setMessage($this->response)->asResponse();
-        $message = $messageContext->getMessage();
-        $message->setRelayState(request('RelayState'));
-        $httpResponse = $postBinding->send($messageContext);
-
-        return $httpResponse->getContent();
+        return (string) $this->sendSamlMessage($binding_type)->getBody();
     }
 
     private function setDestination()
