@@ -11,7 +11,7 @@ This package allows you to implement your own Identification Provider (idP) usin
 - Starting in version ^5.2.4, Laravel 10 is supported.
 - Starting in version ^5.2.9, Laravel 11 is supported.
 
-In this version we will be allowing for Laravel ^7.0 or ^8.0.
+This version requires PHP 8.4 or newer.
 
 If you are looking for Laravel ^5.6 see [v1.0](https://github.com/codegreencreative/laravel-samlidp/tree/1.0)
 
@@ -290,7 +290,7 @@ See `\RobRichards\XMLSecLibs\XMLSecurityDSig` for all digest options.
 
 return [
     // Defind what digital algorithm you want to use
-    'digest_algorithm' => \RobRichards\XMLSecLibs\XMLSecurityDSig::SHA1,
+    'digest_algorithm' => \RobRichards\XMLSecLibs\XMLSecurityDSig::SHA256,
 ];
 ```
 
