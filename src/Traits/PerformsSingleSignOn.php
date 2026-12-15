@@ -3,11 +3,13 @@
 namespace CodeGreenCreative\SamlIdp\Traits;
 
 use CodeGreenCreative\SamlIdp\Models\SamlServiceProvider;
+use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Support\Facades\Storage;
 use LightSaml\Binding\BindingFactory;
 use LightSaml\Context\Profile\MessageContext;
 use LightSaml\Credential\KeyHelper;
 use LightSaml\Credential\X509Certificate;
+use Psr\Http\Message\ResponseInterface;
 use RobRichards\XMLSecLibs\XMLSecurityDSig;
 use RobRichards\XMLSecLibs\XMLSecurityKey;
 
@@ -28,7 +30,7 @@ trait PerformsSingleSignOn
         $this->issuer = url(config('samlidp.issuer_uri'));
         $this->certificate = $this->getCertificate();
         $this->private_key = $this->getKey();
-        $this->digest_algorithm = config('samlidp.digest_algorithm', XMLSecurityDSig::SHA1);
+        $this->digest_algorithm = config('samlidp.digest_algorithm', XMLSecurityDSig::SHA256);
     }
 
     /**
@@ -38,20 +40,23 @@ trait PerformsSingleSignOn
      * @param  string $as
      * @return string Target URL
      */
-    protected function send($binding_type, $as = 'asResponse')
+    protected function send($binding_type)
     {
-        // The response will be to the sls URL of the SP
-        $bindingFactory = new BindingFactory;
-        $binding = $bindingFactory->create($binding_type);
+        return $this->sendSamlMessage($binding_type)->getHeaderLine('Location');
+    }
+
+    protected function sendSamlMessage(string $bindingType): ResponseInterface
+    {
+        $httpFactory = new HttpFactory;
+        $bindingFactory = new BindingFactory(responseFactory: $httpFactory, streamFactory: $httpFactory);
         $messageContext = new MessageContext();
-        $messageContext->setMessage($this->response)->$as();
-        $message = $messageContext->getMessage();
-        if (! empty(request()->filled('RelayState'))) {
-            $message->setRelayState(request('RelayState'));
+        $messageContext->setMessage($this->response);
+        $relayState = request('RelayState');
+        if (is_string($relayState)) {
+            $this->response->setRelayState($relayState);
         }
-        $httpResponse = $binding->send($messageContext);
-        // Just return the target URL for proper redirection
-        return $httpResponse->getTargetUrl();
+
+        return $bindingFactory->create($bindingType)->send($messageContext);
     }
 
     /**
